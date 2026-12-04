@@ -77,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/interactive-video-backend-core
+      url: https://pypi.org/p/interactive-video-labs-core
     permissions:
       id-token: write
 
