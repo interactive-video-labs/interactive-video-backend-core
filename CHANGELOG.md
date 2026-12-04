@@ -11,6 +11,28 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
+## v0.3.1 2026-12-04
+
+### Changed
+
+- Merge pull request #34 from taj54/main
+- Readme logo updated
+- Merge pull request #33 from interactive-video-labs/renovate/pydantic-2.x-lockfile
+- update dependency pydantic to v2.14.4
+- Merge pull request #31 from interactive-video-labs/renovate/taj54-universal-version-bump-1.x
+- update taj54/universal-version-bump action to v1.7.0
+- Merge pull request #30 from interactive-video-labs/renovate/httpx-0.x
+- update dependency httpx to ^0.29.0
+- Merge pull request #28 from taj54/main
+- update Developer Guide and README for clarity and formatting
+- update Developer Guide and README for version 0.3.0
+- //github.com/taj54/interactive-video-backend-core
+- update version in README header to remove version number
+
+### Fixed
+
+- update PyPI URL in publish workflow and enhance tag creation logic
+
 ## v0.3.0 2026-11-23
 
 ### Added
