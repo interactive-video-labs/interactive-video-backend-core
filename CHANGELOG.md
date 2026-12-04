@@ -11,6 +11,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
+## v0.3.2 2026-12-04
+
+### Added
+
+- implement stream token issuance and refresh logic with validation and auditing
+
+### Changed
+
+- Merge pull request #36 from taj54/main
+- main' into main
+
 ## v0.3.1 2026-12-04
 
 ### Changed
