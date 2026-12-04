@@ -22,6 +22,7 @@ The package is designed to complement [`@interactive-video-labs/core`](https://g
 - **Session resume:** Reconstruct the latest node and playback timestamp for a user session.
 - **Transition validation:** Verify that a submitted choice belongs to the choices allowed for the current node.
 - **Pydantic models:** Use typed, validated submission and resume response models.
+- **Stream credentials:** Validate playback entitlements and TTLs before issuing or refreshing short-lived signed URLs or playback tokens.
 - **Live session protocol:** Validate versioned WebSocket event schemas and build room snapshots and decision tallies.
 - **Async SQLAlchemy storage:** Work with async database sessions and SQLAlchemy 2.x.
 - **Framework agnostic:** Integrate the core with FastAPI, Django, Litestar, or another Python backend.
@@ -122,6 +123,94 @@ async def resume_session():
 ```
 
 The repository returns `None` when no decision exists for the supplied user and session.
+
+---
+
+## Short-Lived Stream Credentials
+
+The stream-token helpers are framework- and provider-agnostic. The host application loads the authenticated user's current entitlement and implements `AbstractStreamSigner` for its CDN or storage provider. Do not treat user or session identifiers supplied by a client as proof of identity.
+
+```python
+from datetime import datetime, timezone
+
+from interactive_video_backend_core.logic import (
+    AbstractStreamSigner,
+    issue_stream_token,
+    refresh_stream_token,
+)
+from interactive_video_backend_core.models import (
+    PlaybackEntitlement,
+    StreamCredential,
+    StreamTokenRequest,
+)
+
+
+class MyCDNSigner(AbstractStreamSigner):
+    async def sign(self, request, expires_at) -> StreamCredential:
+        url = await my_cdn_client.create_signed_url(
+            video_id=request.video_id,
+            segment_id=request.segment_id,
+            expires_at=expires_at,
+        )
+        return StreamCredential(signed_url=url)
+
+
+async def authorize_playback(authenticated_user_id: str, payload: dict):
+    request = StreamTokenRequest.model_validate(
+        {**payload, "user_id": authenticated_user_id}
+    )
+    entitlement: PlaybackEntitlement = await load_entitlement(
+        user_id=authenticated_user_id,
+        session_id=request.session_id,
+    )
+    return await issue_stream_token(
+        request,
+        entitlement,
+        MyCDNSigner(),
+        now=datetime.now(timezone.utc),
+    )
+
+
+async def refresh_playback(authenticated_user_id: str, payload: dict):
+    request = StreamTokenRequest.model_validate(
+        {**payload, "user_id": authenticated_user_id}
+    )
+    entitlement = await load_entitlement(
+        user_id=authenticated_user_id,
+        session_id=request.session_id,
+    )
+    return await refresh_stream_token(request, entitlement, MyCDNSigner())
+```
+
+`issue_stream_token()` and `refresh_stream_token()` reject inactive, expired, mismatched, or unauthorized sessions before calling the signer. Video IDs must be in `allowed_video_ids`; when `allowed_segments_by_video` contains the requested video, its segment IDs are enforced. The default accepted TTL is 30–900 seconds; hosts can choose bounds per call. If the entitlement expires before the requested credential, its expiry limits the credential lifetime (and issuance is rejected if that would fall below the configured minimum).
+
+Implement `AbstractStreamTokenAuditHook` to persist successful `issued` and `refreshed` events alongside the host application's session or decision ledger. Audit records include identity, video/segment, and expiry metadata, but never the generated credential. Hook and signer failures propagate to the host application.
+
+In `@interactive-video-labs/core`, connect the player's `onStreamTokenExpiring` callback to the host's refresh endpoint and return the new token response so playback can continue:
+
+```typescript
+const player = new InteractiveVideoPlayer({
+  // ...video and player configuration
+  onStreamTokenExpiring: async () => {
+    const response = await fetch("/api/playback/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: sessionId,
+        video_id: videoId,
+        segment_id: currentSegmentId,
+        ttl_seconds: 300,
+      }),
+    });
+    if (!response.ok) {
+      throw new Error("Unable to refresh playback credentials");
+    }
+    return response.json();
+  },
+});
+```
+
+The host endpoint should authenticate the viewer, set/derive `user_id` from that identity, reload entitlement state for every refresh, and return the serialized `StreamTokenResponse`. Adapt the callback payload/return shape to the player version in use.
 
 ---
 
