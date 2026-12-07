@@ -5,9 +5,33 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/interactive-video-labs-core/"><img src="https://img.shields.io/pypi/v/interactive-video-labs-core" alt="PyPI Version" /></a>
-  <img src="https://img.shields.io/pypi/l/interactive-video-labs-core" alt="License" />
-  <img src="https://img.shields.io/pypi/dm/interactive-video-labs-core" alt="PyPI Downloads" />
+  <a href="https://pypi.org/project/interactive-video-labs-core/">
+    <img src="https://img.shields.io/pypi/v/interactive-video-labs-core" alt="PyPI Version" />
+  </a>
+  <a href="https://pypi.org/project/interactive-video-labs-core/">
+    <img src="https://img.shields.io/pypi/l/interactive-video-labs-core" alt="PyPI License" />
+  </a>
+  <a href="https://pypi.org/project/interactive-video-labs-core/">
+    <img src="https://img.shields.io/pypi/dm/interactive-video-labs-core" alt="PyPI Downloads" />
+  </a>
+  <a href="https://github.com/interactive-video-labs/interactive-video-backend-core/actions/workflows/test.yml">
+    <img src="https://github.com/interactive-video-labs/interactive-video-backend-core/actions/workflows/test.yml/badge.svg" alt="Build Status" />
+  </a>
+  <a href="CODE_OF_CONDUCT.md">
+    <img src="https://img.shields.io/badge/code_of_conduct-enforced-blue.svg" alt="Code of Conduct Enforced" />
+  </a>
+  <a href="SECURITY.md">
+    <img src="https://img.shields.io/badge/security-policy-blue.svg" alt="Security Policy" />
+  </a>
+  <a href="https://github.com/interactive-video-labs/interactive-video-backend-core/stargazers">
+    <img src="https://img.shields.io/github/stars/interactive-video-labs/interactive-video-backend-core?style=social" alt="GitHub Stars" />
+  </a>
+  <a href="https://github.com/interactive-video-labs/interactive-video-backend-core/issues">
+    <img src="https://img.shields.io/github/issues/interactive-video-labs/interactive-video-backend-core" alt="Open Issues" />
+  </a>
+  <a href="https://github.com/interactive-video-labs/interactive-video-backend-core/commits">
+    <img src="https://img.shields.io/github/last-commit/interactive-video-labs/interactive-video-backend-core" alt="Last Commit" />
+  </a>
 </p>
 
 Framework-agnostic Python backend core and storage adapters for syncing interactive video state and decision ledgers.
