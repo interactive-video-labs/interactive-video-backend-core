@@ -11,6 +11,30 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
+## v0.3.3 2026-12-12
+
+### Added
+
+- enhance README with additional badges for build status, code of conduct, security policy, and GitHub metrics
+- add security policy documentation
+
+### Changed
+
+- Merge pull request #42 from taj54/main
+- Merge pull request #41 from taj54/main
+- //github.com/taj54/interactive-video-backend-core
+- Update dependabot configuration for weekly checks
+- Merge pull request #40 from taj54/main
+- Merge pull request #39 from taj54/main
+- Delete renovate.json
+- Merge pull request #38 from interactive-video-labs/renovate/sqlalchemy-2.x-lockfile
+- update dependency sqlalchemy to v2.1.10
+
+### Fixed
+
+- update logo image source in README
+- update dependabot configuration for pip and GitHub Actions
+
 ## v0.3.2 2026-12-04
 
 ### Added
