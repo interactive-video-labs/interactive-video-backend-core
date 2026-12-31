@@ -11,6 +11,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
+## v0.4.0 — 2026-12-31
+
+### ✨ Features
+
+- add multi-CDN fallback, expiresAt normalization, and refresh context contracts (`b74d63e`)
+
+### 🔧 Chores & Dependencies
+
+- **deps:** bump taj54/universal-version-bump in /.github/workflows (`e8a5deb`)
+
+### 📝 Other Changes
+
+- Merge pull request #46 from taj54/main (`351d05b`)
+- Merge pull request #44 from interactive-video-labs/dependabot/github_actions/dot-github/workflows/taj54/universal-version-bump-1.7.2 (`283ea39`)
+
 ## v0.3.3 2026-12-12
 
 ### Added
