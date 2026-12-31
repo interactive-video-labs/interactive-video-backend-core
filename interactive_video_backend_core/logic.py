@@ -121,11 +121,19 @@ async def _create_stream_token(
     )
 
     credential = await signer.sign(request, expires_at)
+    effective_expires_at = expires_at
+    if credential.expires_at is not None:
+        signer_expires_at = datetime.fromtimestamp(
+            credential.expires_at / 1000, tz=timezone.utc
+        )
+        effective_expires_at = min(expires_at, signer_expires_at)
+
     response = StreamTokenResponse(
         signed_url=credential.signed_url,
         token=credential.token,
-        expires_at=expires_at,
+        expires_at=effective_expires_at,
         session_id=request.session_id,
+        fallback_urls=credential.fallback_urls,
         watermark_metadata=credential.watermark_metadata,
     )
     if audit_hook is not None:
@@ -137,7 +145,10 @@ async def _create_stream_token(
                 video_id=request.video_id,
                 segment_id=request.segment_id,
                 issued_at=current_time,
-                expires_at=expires_at,
+                expires_at=effective_expires_at,
+                reason=request.reason,
+                status_code=request.status_code,
+                current_time=request.current_time,
             )
         )
     return response

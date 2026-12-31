@@ -163,6 +163,7 @@ from interactive_video_backend_core.logic import (
     refresh_stream_token,
 )
 from interactive_video_backend_core.models import (
+    CdnCandidate,
     PlaybackEntitlement,
     StreamCredential,
     StreamTokenRequest,
@@ -175,8 +176,25 @@ class MyCDNSigner(AbstractStreamSigner):
             video_id=request.video_id,
             segment_id=request.segment_id,
             expires_at=expires_at,
+            failed_url=request.failed_url,
+            reason=request.reason,
         )
-        return StreamCredential(signed_url=url)
+        backup_url = await my_backup_cdn_client.create_signed_url(
+            video_id=request.video_id,
+            segment_id=request.segment_id,
+            expires_at=expires_at,
+        )
+        return StreamCredential(
+            signed_url=url,
+            expires_at=expires_at,
+            fallback_urls=[
+                CdnCandidate(
+                    id="backup-cdn",
+                    url=backup_url,
+                    expires_at=expires_at,
+                )
+            ],
+        )
 
 
 async def authorize_playback(authenticated_user_id: str, payload: dict):
@@ -208,28 +226,45 @@ async def refresh_playback(authenticated_user_id: str, payload: dict):
 
 `issue_stream_token()` and `refresh_stream_token()` reject inactive, expired, mismatched, or unauthorized sessions before calling the signer. Video IDs must be in `allowed_video_ids`; when `allowed_segments_by_video` contains the requested video, its segment IDs are enforced. The default accepted TTL is 30–900 seconds; hosts can choose bounds per call. If the entitlement expires before the requested credential, its expiry limits the credential lifetime (and issuance is rejected if that would fall below the configured minimum).
 
-Implement `AbstractStreamTokenAuditHook` to persist successful `issued` and `refreshed` events alongside the host application's session or decision ledger. Audit records include identity, video/segment, and expiry metadata, but never the generated credential. Hook and signer failures propagate to the host application.
+### Multi-CDN Failover, `expiresAt`, and Refresh Context
+
+To align with `@interactive-video-labs/core`'s `StreamDeliveryManager`:
+
+- **`CdnCandidate` (`{ id, url, expiresAt? }`):** `StreamCredential` and `StreamTokenResponse` include an optional `fallback_urls` list (serialized as `fallbackUrls` with `by_alias=True`).
+- **`expiresAt` normalization:** `normalize_expires_at_ms()` converts timezone-aware `datetime` values and finite non-negative epoch millisecond numbers into integer epoch ms. `StreamTokenResponse` keeps `expires_at` (`datetime`) for Python callers and exposes `expires_at_ms` (computed field serialized as `expiresAt` with `by_alias=True`). If a signer returns an earlier `expires_at`, the response clamps to it; a signer can never extend expiry past the entitlement/TTL limit.
+- **Optional refresh/failover metadata:** `StreamTokenRequest` accepts optional `reason` (`"prefetch" | "expiring" | "unauthorized" | "cdn_failover"`), `failed_url` (alias `failedUrl`), `status_code` (alias `statusCode`), and `current_time` (alias `currentTime`). Existing `AbstractStreamSigner.sign(request, expires_at)` implementations continue to work unchanged.
+- **Adapter serialization:** Use `response.model_dump(mode="json", by_alias=True)` in framework adapters when returning payloads directly to `@interactive-video-labs/core`.
+
+Implement `AbstractStreamTokenAuditHook` to persist successful `issued` and `refreshed` events alongside the host application's session or decision ledger. `StreamTokenAuditEvent` records identity, video/segment, expiry, and optional failover metadata (`reason`, `status_code`, `current_time`), sets `extra="forbid"`, and never persists raw credentials, tokens, fallback URLs, or `failed_url`. Hook and signer failures propagate to the host application.
 
 In `@interactive-video-labs/core`, connect the player's `onStreamTokenExpiring` callback to the host's refresh endpoint and return the new token response so playback can continue:
 
 ```typescript
 const player = new InteractiveVideoPlayer({
   // ...video and player configuration
-  onStreamTokenExpiring: async () => {
-    const response = await fetch("/api/playback/refresh", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        session_id: sessionId,
-        video_id: videoId,
-        segment_id: currentSegmentId,
-        ttl_seconds: 300,
-      }),
-    });
-    if (!response.ok) {
-      throw new Error("Unable to refresh playback credentials");
-    }
-    return response.json();
+  protection: {
+    expiresAt: initialToken.expiresAt,
+    fallbackUrls: initialToken.fallbackUrls,
+    onStreamTokenExpiring: async (ctx) => {
+      const response = await fetch("/api/playback/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          video_id: videoId,
+          segment_id: currentSegmentId,
+          ttl_seconds: 300,
+          reason: ctx.reason,
+          failedUrl: ctx.failedUrl,
+          statusCode: ctx.statusCode,
+          currentTime: ctx.currentTime,
+        }),
+      });
+      if (!response.ok) {
+        throw new Error("Unable to refresh playback credentials");
+      }
+      return response.json();
+    },
   },
 });
 ```
